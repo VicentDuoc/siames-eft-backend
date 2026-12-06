@@ -1,0 +1,118 @@
+package cl.siames;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import cl.siames.model.*;
+import cl.siames.repository.*;
+import cl.siames.service.JwtService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class StoreTest {
+  @Autowired MockMvc mvc;
+  @Autowired UserRepository users;
+
+  @Autowired JwtService jwt;
+  @Autowired PasswordEncoder encoder;
+  @Autowired ObjectMapper json;
+  final String base = "/api/v1/";
+
+  UserAccount account(Role role) {
+    return users.save(
+        new UserAccount(
+            UUID.randomUUID() + "@gmail.com", encoder.encode("Test12345"), "Prueba", role));
+  }
+
+  String token(Role role) {
+    return "Bearer " + jwt.token(account(role));
+  }
+
+  ResultActions send(String route, String body, String auth) throws Exception {
+    return mvc.perform(
+        post(base + route)
+            .header("Authorization", auth)
+            .contentType("application/json")
+            .content(body));
+  }
+
+  String line(long id, int q) {
+    return "{\"productId\":" + id + ",\"quantity\":" + q + "}";
+  }
+
+  String order(String lines) {
+    return "{\"delivery\":\"Retiro\",\"payment\":\"Tarjeta simulada\",\"items\":[" + lines + "]}";
+  }
+
+  @Test
+  void customerCannotListUsers() throws Exception {
+    mvc.perform(get(base + "admin/users").header("Authorization", token(Role.CLIENTE)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void wrongPassword() throws Exception {
+    send("auth/login", "{\"email\":\"nobody@gmail.com\",\"password\":\"incorrecta\"}", "")
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void refreshRotatesAndLogoutRevokes() throws Exception {
+    var u = account(Role.CLIENTE);
+    Cookie old =
+        send("auth/login", "{\"email\":\"" + u.getEmail() + "\",\"password\":\"Test12345\"}", "")
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getCookie("refresh_token");
+    assertNotNull(old);
+    assertTrue(old.isHttpOnly());
+    Cookie current =
+        mvc.perform(post(base + "auth/refresh").cookie(old))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getCookie("refresh_token");
+    mvc.perform(post(base + "auth/refresh").cookie(old)).andExpect(status().isUnauthorized());
+    mvc.perform(post(base + "auth/logout").cookie(current)).andExpect(status().isNoContent());
+    mvc.perform(post(base + "auth/refresh").cookie(current)).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void accountLifecycleAndDowngrade() throws Exception {
+    String a = token(Role.ADMIN);
+    String body =
+        """
+{"email":"prueba.eft@gmail.com","password":"Test12345","displayName":"Ana","surname":"Ejemplo","run":"123456785","region":"Región Metropolitana de Santiago","commune":"Paine","address":"Prueba 1","role":"ADMIN"}
+""";
+    var r = send("admin/users", body, a).andExpect(status().isCreated()).andReturn();
+    String path =
+        base + "admin/users/" + json.readTree(r.getResponse().getContentAsString()).get("id");
+    String stale = "Bearer " + jwt.token(users.findByEmail("prueba.eft@gmail.com").orElseThrow());
+    mvc.perform(
+            put(path)
+                .header("Authorization", a)
+                .contentType("application/json")
+                .content(body.replace("ADMIN", "CLIENTE")))
+        .andExpect(status().isOk());
+    mvc.perform(get(base + "admin/users").header("Authorization", stale))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(delete(path).header("Authorization", a)).andExpect(status().isNoContent());
+    send("auth/register", body, "")
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.role").value("CLIENTE"));
+    send("auth/register", body, "").andExpect(status().isConflict());
+  }
+}

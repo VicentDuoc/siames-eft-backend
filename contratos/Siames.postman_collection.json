@@ -1,0 +1,313 @@
+{
+  "info": {
+    "name": "Siamés · Demostración local",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "correo",
+      "value": "admin@siames.local"
+    },
+    {
+      "key": "clave",
+      "value": ""
+    },
+    {
+      "key": "jwt",
+      "value": ""
+    },
+    {
+      "key": "categoria",
+      "value": "1"
+    },
+    {
+      "key": "codigo",
+      "value": "TMP-EFT"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Ingresar como administrador",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{correo}}\",\n  \"password\": \"{{clave}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if(pm.response.code===200) pm.collectionVariables.set('jwt',pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Ver perfil validado",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8081/api/v1/auth/principal",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jwt}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Listar categorías y seleccionar la primera",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/categories",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('categoria',pm.response.json()[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Crear producto de prueba",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8080/api/v1/admin/products",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jwt}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Libro temporal de defensa\",\n  \"author\": \"Siamés\",\n  \"isbn\": \"{{codigo}}\",\n  \"price\": 9000,\n  \"stock\": 4,\n  \"categoryId\": \"{{categoria}}\",\n  \"critical\": 5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.unset('temporal'); if(pm.response.code===201) pm.collectionVariables.set('temporal',pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Consultar ficha",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/products/{{temporal}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jwt}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Cambiar stock a ocho",
+      "request": {
+        "method": "PUT",
+        "url": "http://127.0.0.1:8080/api/v1/admin/products/{{temporal}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jwt}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Libro temporal de defensa\",\n  \"author\": \"Siamés\",\n  \"isbn\": \"{{codigo}}\",\n  \"price\": 9000,\n  \"stock\": 8,\n  \"categoryId\": \"{{categoria}}\",\n  \"critical\": 5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Stock actualizado',()=>pm.expect(pm.response.json().stock).to.eql(8));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 · Eliminar únicamente la ficha de prueba",
+      "request": {
+        "method": "DELETE",
+        "url": "http://127.0.0.1:8080/api/v1/admin/products/{{temporal}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jwt}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.collectionVariables.unset('temporal');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Listar pedidos",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/orders",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jwt}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Probar acceso sin credenciales",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/v1/orders",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 · Cerrar y limpiar sesión de Postman",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8081/api/v1/auth/logout",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.collectionVariables.unset('jwt');pm.collectionVariables.unset('clave');"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

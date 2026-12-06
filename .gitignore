@@ -1,6 +1,6 @@
-/target/
-.env
+target/
+data/
+.env*
 *.log
 .idea/
 *.iml
-/data/
