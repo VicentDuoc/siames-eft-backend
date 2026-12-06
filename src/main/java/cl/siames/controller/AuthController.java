@@ -1,34 +1,72 @@
 package cl.siames.controller;
 
 import cl.siames.dto.ApiDtos.*;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import cl.siames.service.AuthService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import java.time.Duration;
 
-@RestController @RequestMapping("/api/v1/auth")
+@RestController
+@RequestMapping("/api/v1/auth")
 public class AuthController {
-  private final AuthService auth;private final boolean secure;
-  public AuthController(AuthService auth,@Value("${app.cookie.secure:false}") boolean secure){this.auth=auth;this.secure=secure;}
-  @PostMapping("/register") public ResponseEntity<UserView> register(@Valid @RequestBody RegisterRequest r){return ResponseEntity.status(201).body(auth.register(r));}
-  @PostMapping("/login") public SessionResponse login(@Valid @RequestBody LoginRequest r,HttpServletResponse res){
-    var session=auth.login(r);addCookie(res,session.refreshToken(),Duration.ofDays(7));return session.response();
+  private final AuthService auth;
+  private final boolean secure;
+
+  public AuthController(AuthService auth, @Value("${app.cookie.secure:false}") boolean secure) {
+    this.auth = auth;
+    this.secure = secure;
   }
-  @PostMapping("/refresh") public SessionResponse refresh(@CookieValue(value="refresh_token",defaultValue="") String raw,HttpServletResponse res){
-    var session=auth.refresh(raw);addCookie(res,session.refreshToken(),Duration.ofDays(7));return session.response();
+
+  @PostMapping("/register")
+  public ResponseEntity<UserView> register(@Valid @RequestBody RegisterRequest r) {
+    return ResponseEntity.status(201).body(auth.register(r));
   }
-  @PostMapping("/logout") public ResponseEntity<Void> logout(@CookieValue(value="refresh_token",defaultValue="") String raw,HttpServletResponse res){
-    auth.logout(raw);addCookie(res,"",Duration.ZERO);return ResponseEntity.noContent().build();
+
+  @PostMapping("/login")
+  public SessionResponse login(@Valid @RequestBody LoginRequest r, HttpServletResponse res) {
+    var session = auth.login(r);
+    addCookie(res, session.refreshToken(), Duration.ofDays(7));
+    return session.response();
   }
-  @SecurityRequirement(name="bearerAuth") @GetMapping("/me") public UserView me(Authentication authentication){return auth.me(authentication.getName());}
-  private void addCookie(HttpServletResponse res,String token,Duration age){
-    ResponseCookie cookie=ResponseCookie.from("refresh_token",token).httpOnly(true).secure(secure)
-      .sameSite("Strict").path("/api/v1/auth").maxAge(age).build();
-    res.addHeader(HttpHeaders.SET_COOKIE,cookie.toString());
+
+  @PostMapping("/refresh")
+  public SessionResponse refresh(
+      @CookieValue(value = "refresh_token", defaultValue = "") String raw,
+      HttpServletResponse res) {
+    var session = auth.refresh(raw);
+    addCookie(res, session.refreshToken(), Duration.ofDays(7));
+    return session.response();
+  }
+
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout(
+      @CookieValue(value = "refresh_token", defaultValue = "") String raw,
+      HttpServletResponse res) {
+    auth.logout(raw);
+    addCookie(res, "", Duration.ZERO);
+    return ResponseEntity.noContent().build();
+  }
+
+  @SecurityRequirement(name = "bearerAuth")
+  @GetMapping("/me")
+  public UserView me(Authentication authentication) {
+    return auth.me(authentication.getName());
+  }
+
+  private void addCookie(HttpServletResponse res, String token, Duration age) {
+    ResponseCookie cookie =
+        ResponseCookie.from("refresh_token", token)
+            .httpOnly(true)
+            .secure(secure)
+            .sameSite("Strict")
+            .path("/api/v1/auth")
+            .maxAge(age)
+            .build();
+    res.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
   }
 }
