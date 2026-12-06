@@ -40,3 +40,19 @@ Para probar Swagger, ejecuta POST /api/v1/auth/login en 8081. Copia solo accessT
 
 ## Postman
 Importa contratos/Siames.postman_collection.json. Con las bases locales de demostración define la variable clave para la cuenta administradora en tu sesión privada. Ejecuta las peticiones en orden. La cuarta crea una ficha temporal, la sexta modifica su stock y la séptima elimina esa misma ficha por ID. Si falla el alta, detén la secuencia. La última petición limpia las variables de sesión. No exportes claves ni JWT. Los dos archivos OpenAPI contienen el contrato completo de cada servicio.
+
+## MySQL 8 local
+En una instancia nueva, abre mysql.sql en Workbench, sustituye los dos marcadores por contraseñas distintas y ejecuta como administrador. Mantén las claves fuera de Git. Cada servicio tiene permisos sobre su propia base. Hibernate crea las tablas al arrancar.
+
+Sigue las instrucciones de las dos terminales, conserva la configuración de JWT y las claves iniciales. Antes de ejecutar cada JAR, configura estas variables cambiando el módulo a tienda en la segunda terminal. En ambos comandos Java omite el argumento del perfil local, que selecciona H2.
+
+```powershell
+$modulo = 'identidad'
+$env:DB_USER = "siames_$modulo"
+$env:DB_URL = "jdbc:mysql://127.0.0.1:3306/siames_${modulo}?sslMode=PREFERRED&serverTimezone=UTC"
+$env:DB_PASSWORD = (New-Object PSCredential('local',(Read-Host 'Clave MySQL' -AsSecureString))).GetNetworkCredential().Password
+```
+
+Prueba los dos servicios con python verificar.py. Los datos de H2 y MySQL son independientes.
+
+[Frontend React](https://github.com/VicentDuoc/siames-eft-frontend)
