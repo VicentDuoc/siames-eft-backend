@@ -23,6 +23,7 @@ public class AuthController {
   }
 
   @PostMapping("/register")
+  @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
   public ResponseEntity<UserView> register(@Valid @RequestBody RegisterRequest r) {
     return ResponseEntity.status(201).body(auth.register(r));
   }
@@ -44,6 +45,7 @@ public class AuthController {
   }
 
   @PostMapping("/logout")
+  @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
   public ResponseEntity<Void> logout(
       @CookieValue(value = "refresh_token", defaultValue = "") String raw,
       HttpServletResponse res) {

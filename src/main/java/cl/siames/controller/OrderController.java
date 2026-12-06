@@ -20,6 +20,7 @@ public class OrderController {
   }
 
   @PostMapping
+  @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
   public ResponseEntity<OrderView> create(
       Authentication auth, @Valid @RequestBody OrderRequest req) {
     return ResponseEntity.status(201).body(svc.create(auth.getName(), req));

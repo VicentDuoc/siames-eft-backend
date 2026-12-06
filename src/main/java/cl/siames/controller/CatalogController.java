@@ -33,12 +33,14 @@ public class CatalogController {
 
   @SecurityRequirement(name = "bearerAuth")
   @PostMapping("/api/v1/admin/categories")
+  @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
   public ResponseEntity<CategoryView> category(@Valid @RequestBody CategoryRequest r) {
     return ResponseEntity.status(201).body(svc.addCategory(r));
   }
 
   @SecurityRequirement(name = "bearerAuth")
   @PostMapping("/api/v1/admin/products")
+  @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
   public ResponseEntity<ProductView> create(@Valid @RequestBody ProductRequest r) {
     return ResponseEntity.status(201).body(svc.addProduct(r));
   }
@@ -51,6 +53,7 @@ public class CatalogController {
 
   @SecurityRequirement(name = "bearerAuth")
   @DeleteMapping("/api/v1/admin/products/{id}")
+  @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
   public ResponseEntity<Void> delete(@PathVariable Long id) {
     svc.deleteProduct(id);
     return ResponseEntity.noContent().build();
