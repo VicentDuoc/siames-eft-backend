@@ -56,3 +56,19 @@ $env:DB_PASSWORD = (New-Object PSCredential('local',(Read-Host 'Clave MySQL' -As
 Prueba los dos servicios con python verificar.py. Los datos de H2 y MySQL son independientes.
 
 [Frontend React](https://github.com/VicentDuoc/siames-eft-frontend)
+
+## Inicio asistido en Windows
+Para una base existente conserva sus datos y omite mysql.sql. Para una instalación nueva configura primero las dos cuentas como se indica arriba. No subas la copia del SQL que contiene tus claves.
+
+1. Ejecuta `mvn clean package` con JDK 21 desde la raíz.
+2. Revisa y ejecuta `.\Diagnostico_Siames.ps1` en PowerShell. El iniciador busca Java 21 y pide primero la contraseña de MySQL para Identidad y después la de Tienda. Si el sistema marca la descarga y confías en su contenido, puedes desbloquear solo ese archivo con `Unblock-File .\Diagnostico_Siames.ps1`.
+3. Espera ambos estados UP. Mantén abierta la ventana y pulsa Enter al terminar. Si falla, revisa la carpeta local de registros. El error MySQL 1045 indica que debes comprobar las credenciales de la cuenta indicada.
+4. Usa Vite desde el frontend. Como alternativa, copia el contenido compilado de dist dentro de web en la raíz de este repositorio. El iniciador también funciona junto a los JAR renombrados identidad.jar y tienda.jar del paquete local.
+
+En una base nueva, el iniciador crea cuentas de demostración con claves conocidas. Úsalas únicamente en tu equipo local con datos ficticios. En bases existentes se mantienen las contraseñas anteriores. Cada arranque genera una clave de sesión nueva.
+
+## Catálogo y comprobaciones en Workbench
+- Ejecuta [Agregar_Given.sql](sql/Agregar_Given.sql) para incorporar la categoría Manga BL y Given, tomo 1. Es opcional y se puede repetir. El precio y stock son de ejemplo. La portada de Milky Way Ediciones necesita Internet. Actualiza el catálogo tras ejecutar el script.
+- [Verificar_registro.sql](sql/Verificar_registro.sql) filtra por correo. Sustituye el ejemplo por tu cuenta de prueba. No consulta contraseñas.
+- [Verificar_pedidos.sql](sql/Verificar_pedidos.sql) muestra líneas y totales. Si un pedido tiene varios productos, su total se repite por línea. No sumes esa columna.
+- [Evidencias_Siames.sql](sql/Evidencias_Siames.sql) permite comparar tablas e inventario antes y después de comprar.

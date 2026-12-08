@@ -4,3 +4,7 @@ data/
 *.log
 .idea/
 *.iml
+
+logs-*/
+web/
+*.local.sql
